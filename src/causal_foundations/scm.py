@@ -86,14 +86,96 @@ def inject_spurious_shortcut(
 PERTURBATIONS = ("negate", "scale", "shift", "permute", "constant", "noise")
 
 
+def perturb_features(
+    X: pd.DataFrame,
+    features: str | Sequence[str],
+    kind: str,
+    value: float = 1.0,
+    random_state: int = 42,
+    joint_permute: bool = True,
+) -> pd.DataFrame:
+    """Return a copy of ``X`` with one or multiple features perturbed simultaneously.
+
+    Useful when collinear features (e.g. ``["S1", "S2"]``) share spurious signal:
+    perturbing only ``S1`` leaves residual shortcut signal leaking through ``S2``,
+    whereas perturbing ``["S1", "S2"]`` intervenes on the full spurious block.
+
+    Parameters
+    ----------
+    X : pd.DataFrame
+        Test covariates.
+    features : str or sequence of str
+        Single column name or list of column names to perturb.
+    kind : str
+        One of ``"negate"``, ``"scale"``, ``"shift"``, ``"permute"``, ``"constant"``, ``"noise"``.
+    value : float
+        Parameter of the perturbation (ignored by ``"negate"`` and ``"permute"``).
+    random_state : int
+        Seed for ``"permute"`` and ``"noise"``.
+    joint_permute : bool
+        When ``kind == "permute"`` and multiple columns are given, shuffle them using the
+        same row permutation (preserving within-block correlation) if ``True``, or permute
+        each column independently if ``False``.
+    """
+    if kind not in PERTURBATIONS:
+        raise ValueError(f"Unknown perturbation '{kind}'. Available: {list(PERTURBATIONS)}")
+
+    cols = [features] if isinstance(features, str) else list(features)
+    if not cols:
+        raise ValueError("At least one feature must be provided.")
+    missing = [c for c in cols if c not in X.columns]
+    if missing:
+        raise KeyError(f"Feature '{missing[0]}' not in X.")
+
+    rng = np.random.RandomState(random_state)
+    X_new = X.copy()
+
+    if len(cols) == 1:
+        col = X_new[cols[0]].to_numpy(dtype=float)
+        if kind == "negate":
+            col = -col
+        elif kind == "scale":
+            col = value * col
+        elif kind == "shift":
+            col = col + value
+        elif kind == "permute":
+            col = rng.permutation(col)
+        elif kind == "constant":
+            col = np.full_like(col, value)
+        elif kind == "noise":
+            col = col + rng.normal(0, value, size=len(col))
+        X_new[cols[0]] = col
+        return X_new
+
+    mat = X_new[cols].to_numpy(dtype=float)
+    if kind == "negate":
+        mat = -mat
+    elif kind == "scale":
+        mat = value * mat
+    elif kind == "shift":
+        mat = mat + value
+    elif kind == "permute":
+        if joint_permute:
+            mat = mat[rng.permutation(len(mat))]
+        else:
+            mat = np.column_stack([rng.permutation(mat[:, j]) for j in range(mat.shape[1])])
+    elif kind == "constant":
+        mat = np.full_like(mat, value)
+    elif kind == "noise":
+        mat = mat + rng.normal(0, value, size=mat.shape)
+
+    X_new[cols] = mat
+    return X_new
+
+
 def perturb_feature(
     X: pd.DataFrame,
-    feature: str,
+    feature: str | Sequence[str],
     kind: str,
     value: float = 1.0,
     random_state: int = 42,
 ) -> pd.DataFrame:
-    """Return a copy of ``X`` with a single feature perturbed (test-time intervention).
+    """Return a copy of ``X`` with one (or multiple) features perturbed at test time.
 
     Only ``feature`` changes; every other column (and the true target) stays the same,
     so any change in the model's behaviour comes from its reliance on that feature.
@@ -102,8 +184,8 @@ def perturb_feature(
     ----------
     X : pd.DataFrame
         Test covariates.
-    feature : str
-        Column to perturb (e.g. the spurious feature ``"S"``).
+    feature : str or sequence of str
+        Column (or columns) to perturb (e.g. ``"S"``, ``"S1"``, or ``["S1", "S2"]``).
     kind : str
         One of:
         - ``"negate"``: ``S -> -S`` (inverts the correlation with Y).
@@ -117,30 +199,13 @@ def perturb_feature(
     random_state : int
         Seed for ``"permute"`` and ``"noise"``.
     """
-    if kind not in PERTURBATIONS:
-        raise ValueError(f"Unknown perturbation '{kind}'. Available: {list(PERTURBATIONS)}")
-    if feature not in X.columns:
-        raise KeyError(f"Feature '{feature}' not in X.")
-
-    rng = np.random.RandomState(random_state)
-    X_new = X.copy()
-    col = X_new[feature].to_numpy(dtype=float)
-
-    if kind == "negate":
-        col = -col
-    elif kind == "scale":
-        col = value * col
-    elif kind == "shift":
-        col = col + value
-    elif kind == "permute":
-        col = rng.permutation(col)
-    elif kind == "constant":
-        col = np.full_like(col, value)
-    elif kind == "noise":
-        col = col + rng.normal(0, value, size=len(col))
-
-    X_new[feature] = col
-    return X_new
+    return perturb_features(
+        X=X,
+        features=feature,
+        kind=kind,
+        value=value,
+        random_state=random_state,
+    )
 
 
 # Structural equation of Y in the prototype SCM (data/prototype/scm_geracao_dados.ipynb):

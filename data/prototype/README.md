@@ -42,7 +42,33 @@ As variáveis são geradas nesta ordem (causas antes dos efeitos):
 
 Cada ambiente tem **2000 amostras** e é gerado com **5 seeds** (30 conjuntos no total). Há ainda um conjunto de treino separado (α = 2, seed 999).
 
-## Próxima etapa
+## Próxima etapa (v1)
 
 O notebook `notebooks/02_prototipo_tabpfn_shap.ipynb` carrega estes conjuntos direto do zip
 (`load_prototype_environments`), "treina" o TabPFN, testa o modelo mexendo em `S` e calcula SHAP.
+
+---
+
+## SCM v2 — Cópula Gaussiana + Cholesky
+
+Preservando integralmente a v1 (`scm_geracao_dados.ipynb` e `dados_scm.zip`), a **v2** substitui o vazamento direto `Y → S` ($r \approx 0{,}89$) por confundimento latente moderado (`S1 ← U → Y` via Cópula Gaussiana) e multicolinearidade controlada via decomposição de Cholesky (`X1 ← C → P` e `S1 ↔ S2`).
+
+| Arquivo | Conteúdo |
+|---|---|
+| `scm_v2_copula_cholesky.ipynb` | geração e validação estatística do SCM v2 (Cópula Gaussiana + Cholesky, independências condicionais, viés de colisor, ANOVA de invariância e benchmark logístico) |
+| `dados_scm_v2.zip` | conjunto de treino (`forte`, `ρ = 0,80`, `seed 999`) + 6 ambientes × 5 seeds (`2.000` linhas cada), carregados via `load_copula_environments` |
+
+### Grafo causal e variáveis da v2
+
+Grafo causal: `X1 → Y ← X2`, `X1 ← C → P`, `S1 ← U → Y`, `S1 ↔ S2`, e `Z` isolado.
+Equação estrutural de `Y` idêntica à v1: $P(Y = 1 \mid do(X_1, X_2)) = \sigma(1{,}5\,X_1 - 1{,}0\,X_2)$.
+
+| Variável | Papel | Parâmetro na matriz latente $\Sigma_e$ |
+|---|---|---|
+| `X1`, `X2` | causas reais | $\mathcal{N}(0,1)$ independentes |
+| `P` | proxy redundante de `X1` | $\text{corr}(X_1, P) = \rho_{\text{proxy}} = 0{,}75$ (constante) |
+| `S1` | espúrio confundido com `Y` | $\text{corr}(z_\varepsilon, S_1) = \rho_e \in \{-0{,}80, -0{,}50, 0{,}00, 0{,}25, 0{,}50, 0{,}80\}$ |
+| `S2` | espúrio colinear a `S1` | $\text{corr}(S_1, S_2) = \rho_{s\_dup} = 0{,}70$, $\text{corr}(z_\varepsilon, S_2) = \rho_e \cdot \rho_{s\_dup}$ |
+| `Z` | controle negativo | $\mathcal{N}(0,1)$ independente |
+
+Experimentos com TabPFN + SHAP ($2^6 = 64$ coalizões) + contrafactuais v2: `notebooks/03_prototipo_v2_tabpfn_shap.ipynb`.

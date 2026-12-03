@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from collections.abc import Sequence
+from collections.abc import Mapping, Sequence
 from math import factorial
 from typing import Any
 
@@ -11,6 +11,7 @@ import pandas as pd
 import shap
 
 MAX_EXACT_FEATURES = 10
+DEFAULT_MAX_EVAL_ROWS = 32_000
 
 
 def compute_shap_values(
@@ -21,6 +22,7 @@ def compute_shap_values(
     batch_size: int = 25,
     positive_class: int = 1,
     random_state: int = 42,
+    max_eval_rows: int = DEFAULT_MAX_EVAL_ROWS,
 ) -> shap.Explanation:
     """Exact interventional SHAP values for ``P(Y = positive_class | x)``.
 
@@ -30,7 +32,8 @@ def compute_shap_values(
     context; ``shap``'s explainers call the model once per explained row.
 
     The cost is ``len(X_explain) * 2**n_features * n_background`` predicted rows, so it
-    is meant for small feature sets like the prototype (4 features -> 16 coalitions).
+    is meant for small feature sets like the prototype (4 features -> 16 coalitions;
+    6 features -> 64 coalitions).
 
     Parameters
     ----------
@@ -43,11 +46,15 @@ def compute_shap_values(
     n_background : int
         Number of background rows sampled from ``X_background``.
     batch_size : int
-        Number of explained rows evaluated per ``predict_proba`` call.
+        Maximum number of explained rows evaluated per ``predict_proba`` call.
     positive_class : int
         Column of ``predict_proba`` to explain.
     random_state : int
         Seed for the background subsample.
+    max_eval_rows : int
+        Upper bound on ``effective_batch * 2**n_features * n_background`` rows passed to
+        a single ``predict_proba`` call, preventing excessive memory usage on CPU when
+        ``2**n_features`` grows (e.g. 64 coalitions in SCM v2).
 
     Returns
     -------
@@ -78,9 +85,12 @@ def compute_shap_values(
 
     # v[n, c] = E_bg[ f(x_n on coalition c, background elsewhere) ]
     n_rows, n_coal, n_bg = len(x), len(masks), len(bg)
+    rows_per_sample = max(1, n_coal * n_bg)
+    effective_batch = max(1, min(batch_size, max_eval_rows // rows_per_sample))
+
     v = np.empty((n_rows, n_coal))
-    for start in range(0, n_rows, batch_size):
-        xb = x[start : start + batch_size]
+    for start in range(0, n_rows, effective_batch):
+        xb = x[start : start + effective_batch]
         mixed = np.where(masks[None, :, None, :], xb[:, None, None, :], bg[None, None, :, :])
         preds = predict(mixed.reshape(-1, n_features))
         v[start : start + len(xb)] = preds.reshape(len(xb), n_coal, n_bg).mean(axis=2)
@@ -114,6 +124,42 @@ def shap_importance(explanation: shap.Explanation) -> pd.Series:
     return pd.Series(importance, index=explanation.feature_names, name="mean_abs_shap").sort_values(
         ascending=False
     )
+
+
+def shap_group_fractions(
+    importance: pd.Series,
+    groups: Mapping[str, Sequence[str]],
+) -> pd.Series:
+    """Fraction of total ``|SHAP|`` importance assigned to each semantic feature group."""
+    total = float(importance.sum())
+    if total <= 0.0:
+        return pd.Series({name: 0.0 for name in groups}, name="shap_group_fraction")
+    return pd.Series(
+        {
+            name: float(sum(importance.get(col, 0.0) for col in cols)) / total
+            for name, cols in groups.items()
+        },
+        name="shap_group_fraction",
+    )
+
+
+def shap_credit_dilution(
+    importance: pd.Series,
+    primary: str,
+    correlated: str,
+) -> float:
+    """Share of a collinear pair's ``|SHAP|`` credit absorbed by ``correlated``.
+
+    Returns ``importance[correlated] / (importance[primary] + importance[correlated])``
+    (e.g. ``P`` within ``(X1, P)`` or ``S2`` within ``(S1, S2)``). A value near ``0.0``
+    means credit stays concentrated on ``primary``; ``0.5`` means an even split.
+    """
+    if primary not in importance.index or correlated not in importance.index:
+        raise KeyError(f"Both '{primary}' and '{correlated}' must be in importance index.")
+    denom = float(importance[primary] + importance[correlated])
+    if denom <= 0.0:
+        return 0.0
+    return float(importance[correlated] / denom)
 
 
 def causal_precision_at_k(

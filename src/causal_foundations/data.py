@@ -95,6 +95,29 @@ PROTOTYPE_TARGET = "Y"
 PROTOTYPE_TRAIN_FILE = "treino_forte_seed999.csv"
 
 
+def _load_scm_archive(
+    path: str | Path,
+    train_file: str = PROTOTYPE_TRAIN_FILE,
+) -> tuple[pd.DataFrame, pd.DataFrame]:
+    path = Path(path)
+    if path.is_dir():
+        files = {p.name: p for p in sorted(path.glob("*.csv"))}
+        frames = {name: pd.read_csv(p) for name, p in files.items()}
+    elif zipfile.is_zipfile(path):
+        with zipfile.ZipFile(path) as archive:
+            names = sorted(n for n in archive.namelist() if n.endswith(".csv"))
+            frames = {Path(n).name: pd.read_csv(archive.open(n)) for n in names}
+    else:
+        raise FileNotFoundError(f"Prototype data not found at '{path}'.")
+
+    if train_file not in frames:
+        raise FileNotFoundError(f"Training file '{train_file}' missing in '{path}'.")
+
+    train = frames.pop(train_file)
+    environments = pd.concat(frames.values(), ignore_index=True)
+    return train, environments
+
+
 def load_prototype_environments(
     path: str | Path = "data/prototype/dados_scm.zip",
 ) -> tuple[pd.DataFrame, pd.DataFrame]:
@@ -117,20 +140,31 @@ def load_prototype_environments(
         All test environments concatenated, with extra columns ``ambiente``, ``alpha``
         and ``seed``.
     """
-    path = Path(path)
-    if path.is_dir():
-        files = {p.name: p for p in sorted(path.glob("*.csv"))}
-        frames = {name: pd.read_csv(p) for name, p in files.items()}
-    elif zipfile.is_zipfile(path):
-        with zipfile.ZipFile(path) as archive:
-            names = sorted(n for n in archive.namelist() if n.endswith(".csv"))
-            frames = {Path(n).name: pd.read_csv(archive.open(n)) for n in names}
-    else:
-        raise FileNotFoundError(f"Prototype data not found at '{path}'.")
+    return _load_scm_archive(path=path, train_file=PROTOTYPE_TRAIN_FILE)
 
-    if PROTOTYPE_TRAIN_FILE not in frames:
-        raise FileNotFoundError(f"Training file '{PROTOTYPE_TRAIN_FILE}' missing in '{path}'.")
 
-    train = frames.pop(PROTOTYPE_TRAIN_FILE)
-    environments = pd.concat(frames.values(), ignore_index=True)
+def load_copula_environments(
+    path: str | Path = "data/prototype/dados_scm_v2.zip",
+) -> tuple[pd.DataFrame, pd.DataFrame]:
+    """Load the Gaussian Copula + Cholesky SCM v2 datasets.
+
+    The v2 SCM has covariates ``X1, X2, P, S1, S2, Z`` and target ``Y``, where only
+    ``rho = corr(z_eps, S1)`` varies across environments.
+
+    Parameters
+    ----------
+    path : str or Path
+        Either ``dados_scm_v2.zip`` or the extracted directory of CSVs.
+
+    Returns
+    -------
+    train : pd.DataFrame
+        Training set (``rho = 0.80``, seed 999) with columns ``X1, X2, P, S1, S2, Z, Y``.
+    environments : pd.DataFrame
+        All test environments concatenated, with extra columns ``ambiente``, ``rho``
+        and ``seed``.
+    """
+    train, environments = _load_scm_archive(path=path, train_file=PROTOTYPE_TRAIN_FILE)
+    if "rho" not in environments.columns:
+        raise ValueError(f"Expected column 'rho' in SCM v2 environments loaded from '{path}'.")
     return train, environments
