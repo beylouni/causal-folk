@@ -43,11 +43,15 @@ causal-folk/
 │       ├── __init__.py
 │       ├── data.py             # Carga do Folktables (ACS PUMS) e dos dados do protótipo
 │       ├── scm.py              # Injeção de SCM, atalhos espúrios e perturbações em teste
+│       ├── scaled_scm.py       # SCM v2 com nº de colunas e linhas configurável
 │       ├── models.py           # Wrappers simples para TabPFN e baselines
 │       └── interpretability.py # SHAP exato e métricas de alinhamento causal
+├── scripts/
+│   └── generate_size_grid.py   # Gera a grade de datasets (colunas x linhas)
 └── tests/
     ├── test_basic.py           # Testes básicos de sanidade
-    └── test_prototype.py       # Testes do pipeline do protótipo
+    ├── test_prototype.py       # Testes do pipeline do protótipo
+    └── test_scaled_scm.py      # Testes do gerador de tamanhos variáveis
 ```
 
 ---
@@ -93,3 +97,16 @@ Em um terminal interativo isso abre o navegador para login. Em ambientes sem nav
 1. Entre em https://ux.priorlabs.ai, aceite a licença na aba *Licenses*;
 2. Copie a API key em https://ux.priorlabs.ai/account;
 3. Rode `export TABPFN_TOKEN="<sua-api-key>"` antes de abrir o Jupyter.
+
+### 6. Datasets de tamanhos diferentes (colunas e linhas)
+`causal_foundations.scaled_scm` generaliza o SCM v2 (sem *reverse causation*: os espúrios são
+confundidos com `Y` por uma causa latente, nunca descendentes dele) para um número arbitrário de
+colunas por papel (`ScaledSCMSpec`: causas `X`, proxies `P`, espúrias `S`, ruído `Z`) e de linhas:
+```python
+from causal_foundations import ScaledSCMSpec, generate_scaled_scm
+spec = ScaledSCMSpec(n_causal=5, n_proxy=5, n_spurious=3, n_noise=7)   # 20 colunas
+df = generate_scaled_scm(spec, n=5000, rho=0.8, seed=0)
+```
+A grade padrão (colunas 4/6/10/20/40 com 2000 linhas; linhas 200/500/1000/2000/5000 com 6 colunas)
+é gerada com `uv run python scripts/generate_size_grid.py`. O SHAP exato só é viável até 10 colunas
+(`MAX_EXACT_FEATURES`); para 20 e 40 colunas use desempenho/contrafactuais ou `PermutationExplainer`.

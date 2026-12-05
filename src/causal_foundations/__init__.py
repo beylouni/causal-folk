@@ -28,6 +28,17 @@ from causal_foundations.interpretability import (
     shap_importance,
 )
 from causal_foundations.models import get_baseline_classifiers, get_tabpfn_classifier
+from causal_foundations.scaled_scm import (
+    SCALED_ENVIRONMENTS,
+    SIZE_GRID_COLUMNS,
+    SIZE_GRID_ROWS,
+    ScaledSCMSpec,
+    default_causal_weights,
+    generate_scaled_environments,
+    generate_scaled_scm,
+    generate_size_grid,
+    scaled_scm_probability,
+)
 from causal_foundations.scm import (
     generate_synthetic_target,
     inject_spurious_shortcut,
@@ -69,4 +80,13 @@ __all__ = [
     "shap_group_fractions",
     "shap_importance",
     "validate_covariance_matrix",
+    "SCALED_ENVIRONMENTS",
+    "SIZE_GRID_COLUMNS",
+    "SIZE_GRID_ROWS",
+    "ScaledSCMSpec",
+    "default_causal_weights",
+    "generate_scaled_environments",
+    "generate_scaled_scm",
+    "generate_size_grid",
+    "scaled_scm_probability",
 ]
