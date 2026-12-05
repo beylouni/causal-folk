@@ -1,0 +1,7 @@
+cause,model,reference_mean_delta_p,simulated_mean_delta_Y,predicted_mean_delta_p
+AGEP,TabPFN completo,0.0164,0.0180,0.0173
+AGEP,TabPFN só causas,0.0164,0.0180,0.0165
+AGEP,Reg. logística completa,0.0164,0.0180,0.0160
+WKHP,TabPFN completo,-0.0121,-0.0120,-0.0239
+WKHP,TabPFN só causas,-0.0121,-0.0120,-0.0308
+WKHP,Reg. logística completa,-0.0121,-0.0120,-0.0120

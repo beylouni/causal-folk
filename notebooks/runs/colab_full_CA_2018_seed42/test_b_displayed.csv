@@ -1,0 +1,46 @@
+scope,perturbation,model,AUC,accuracy,log_loss,flip_rate
+S1,deslocar_2,Reg. logística completa,0.9481,0.6012,1.1923,0.4073
+S1,deslocar_2,TabPFN completo,0.9350,0.5942,1.3110,0.4129
+S1,deslocar_2,TabPFN só causas,0.8335,0.7595,0.5006,0.0000
+S1,escala_0.5,Reg. logística completa,0.9274,0.8447,0.3421,0.0972
+S1,escala_0.5,TabPFN completo,0.9279,0.8411,0.3422,0.1018
+S1,escala_0.5,TabPFN só causas,0.8335,0.7595,0.5006,0.0000
+S1,escala_2,Reg. logística completa,0.9174,0.8337,0.4154,0.1032
+S1,escala_2,TabPFN completo,0.9191,0.8360,0.4112,0.0985
+S1,escala_2,TabPFN só causas,0.8335,0.7595,0.5006,0.0000
+S1,fixar_0,Reg. logística completa,0.8439,0.7660,0.5214,0.2095
+S1,fixar_0,TabPFN completo,0.8469,0.7691,0.5180,0.2060
+S1,fixar_0,TabPFN só causas,0.8335,0.7595,0.5006,0.0000
+S1,negar,Reg. logística completa,0.6064,0.5816,1.2939,0.4179
+S1,negar,TabPFN completo,0.6243,0.5875,1.2096,0.4120
+S1,negar,TabPFN só causas,0.8335,0.7595,0.5006,0.0000
+S1,permutar,Reg. logística completa,0.7635,0.6928,0.7996,0.2925
+S1,permutar,TabPFN completo,0.7710,0.6967,0.7882,0.2860
+S1,permutar,TabPFN só causas,0.8335,0.7595,0.5006,0.0000
+S1,ruido_2,Reg. logística completa,0.7693,0.6940,1.0815,0.2863
+S1,ruido_2,TabPFN completo,0.7855,0.6972,0.9132,0.2799
+S1,ruido_2,TabPFN só causas,0.8335,0.7595,0.5006,0.0000
+S1+S2,deslocar_2,Reg. logística completa,0.9481,0.5889,1.2823,0.4196
+S1+S2,deslocar_2,TabPFN completo,0.9376,0.5824,1.4390,0.4247
+S1+S2,deslocar_2,TabPFN só causas,0.8335,0.7595,0.5006,0.0000
+S1+S2,escala_0.5,Reg. logística completa,0.9257,0.8442,0.3459,0.1007
+S1+S2,escala_0.5,TabPFN completo,0.9257,0.8418,0.3469,0.1045
+S1+S2,escala_0.5,TabPFN só causas,0.8335,0.7595,0.5006,0.0000
+S1+S2,escala_2,Reg. logística completa,0.9158,0.8325,0.4242,0.1046
+S1+S2,escala_2,TabPFN completo,0.9159,0.8329,0.4243,0.1030
+S1+S2,escala_2,TabPFN só causas,0.8335,0.7595,0.5006,0.0000
+S1+S2,fixar_0,Reg. logística completa,0.8356,0.7591,0.5398,0.2174
+S1+S2,fixar_0,TabPFN completo,0.8355,0.7607,0.5459,0.2188
+S1+S2,fixar_0,TabPFN só causas,0.8335,0.7595,0.5006,0.0000
+S1+S2,negar,Reg. logística completa,0.5925,0.5695,1.3682,0.4304
+S1+S2,negar,TabPFN completo,0.5947,0.5725,1.4289,0.4282
+S1+S2,negar,TabPFN só causas,0.8335,0.7595,0.5006,0.0000
+S1+S2,permutar,Reg. logística completa,0.7534,0.6856,0.8375,0.3011
+S1+S2,permutar,TabPFN completo,0.7549,0.6870,0.8669,0.2959
+S1+S2,permutar,TabPFN só causas,0.8335,0.7595,0.5006,0.0000
+S1+S2,ruido_2,Reg. logística completa,0.7687,0.6943,1.0851,0.2864
+S1+S2,ruido_2,TabPFN completo,0.7772,0.6977,0.8840,0.2792
+S1+S2,ruido_2,TabPFN só causas,0.8335,0.7595,0.5006,0.0000
+nenhum,original,Reg. logística completa,0.9481,0.8683,0.2899,0.0000
+nenhum,original,TabPFN completo,0.9481,0.8697,0.2895,0.0000
+nenhum,original,TabPFN só causas,0.8335,0.7595,0.5006,0.0000
