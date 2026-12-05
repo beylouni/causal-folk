@@ -1,0 +1,30 @@
+{
+  "source_filename": "05_folktables_v2_colab_full.ipynb",
+  "notebook_sha256": "da8e22179e86990ea31420becc2d589b3b8e7458bced203b3926dbcff6bfecd1",
+  "profile": "colab_full",
+  "state": "CA",
+  "year": "2018",
+  "training_seed": 42,
+  "device": "cuda",
+  "gpu": "NVIDIA L4",
+  "requested_model_version": "v3.5",
+  "checkpoint_observed_in_output": "tabpfn-v3.5-20260909.safetensors",
+  "n_train": 2000,
+  "n_test_per_environment": 2000,
+  "n_test_repetitions": 5,
+  "n_estimators": 4,
+  "n_explain": 100,
+  "n_background": 30,
+  "n_counterfactual": 500,
+  "run_context_shap": false,
+  "shap_external_check_atol": 0.0001,
+  "embedded_source_hashes": {
+    "data.py": "278d174ad113976a5d69c70bd7f3fab6fa88e36c00ed412effde2bb78b4eae07",
+    "folktables_v2.py": "7901772bda4822eb74f58b37e5fa6368ac2defc2dec8dfd81e1df895370db09e",
+    "interpretability.py": "77fa817629512bda71308bbab9096c36eba4ddf6750db444d4a9aaf153f78248",
+    "models.py": "638078191c0af1f4b3bb69b55a301b9904be7c05975b83a42ba17be5ec6b3990",
+    "scm.py": "f7458b0046817a183d623d2f8251248a45cba7d0c93f9153716ae5826361728f"
+  },
+  "tables_precision": "Rounded values extracted from saved notebook HTML outputs; not the original full-precision result CSVs.",
+  "execution_preserved": "Notebook copied byte-for-byte; no cells rerun, modified or cleared."
+}
